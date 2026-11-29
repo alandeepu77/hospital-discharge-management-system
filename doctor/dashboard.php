@@ -13,6 +13,23 @@ if (
 }
 
 $doctor_id = $_SESSION["user_id"];
+// Get discharge requests submitted by this doctor
+$stmt = $conn->prepare(
+    "SELECT dr.request_id,
+            dr.request_date,
+            dr.status,
+            dr.reason,
+            p.patient_name,
+            a.admission_id
+     FROM discharge_requests dr
+     JOIN admissions a ON dr.admission_id = a.admission_id
+     JOIN patients p ON a.patient_id = p.patient_id
+     WHERE dr.doctor_id = ?
+     ORDER BY dr.request_id DESC"
+);
+
+$stmt->execute([$doctor_id]);
+$my_requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Count admitted patients
 $stmt = $conn->query(
@@ -171,6 +188,47 @@ $patients = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <?php endforeach; ?>
 
     </table>
+
+<h3>My Discharge Requests</h3>
+
+<table>
+    <tr>
+        <th>Request ID</th>
+        <th>Patient Name</th>
+        <th>Admission ID</th>
+        <th>Request Date</th>
+        <th>Reason</th>
+        <th>Status</th>
+    </tr>
+
+    <?php if (count($my_requests) > 0): ?>
+
+        <?php foreach ($my_requests as $request): ?>
+        <tr>
+            <td><?= htmlspecialchars($request["request_id"]) ?></td>
+
+            <td><?= htmlspecialchars($request["patient_name"]) ?></td>
+
+            <td><?= htmlspecialchars($request["admission_id"]) ?></td>
+
+            <td><?= htmlspecialchars($request["request_date"]) ?></td>
+
+            <td><?= htmlspecialchars($request["reason"]) ?></td>
+
+            <td><?= htmlspecialchars($request["status"]) ?></td>
+        </tr>
+        <?php endforeach; ?>
+
+    <?php else: ?>
+
+        <tr>
+            <td colspan="6">No discharge requests submitted yet.</td>
+        </tr>
+
+    <?php endif; ?>
+
+</table>
+
 
 </div>
 
